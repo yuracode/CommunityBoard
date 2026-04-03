@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   List,
   ListItem,
@@ -8,10 +8,14 @@ import {
   Typography,
   Badge,
   Box,
+  Button,
+  Snackbar,
+  Alert,
 } from '@mui/material';
+import { PersonAdd, PersonRemove } from '@mui/icons-material';
 import { styled } from '@mui/material/styles';
 
-const friends = [
+const allFriends = [
   {
     id: 1,
     name: '佐藤 翼',
@@ -88,59 +92,139 @@ const StyledBadge = styled(Badge)(({ theme, online }) => ({
   },
 }));
 
-function FriendList() {
+function getFriendIds() {
+  try {
+    return JSON.parse(localStorage.getItem('cb_friends') || '[]');
+  } catch {
+    return [];
+  }
+}
+
+function FriendList({ username }) {
+  const [friendIds, setFriendIds] = useState(getFriendIds);
+  const [loginAlert, setLoginAlert] = useState(false);
+
+  const toggleFriend = (id) => {
+    if (!username) {
+      setLoginAlert(true);
+      return;
+    }
+    setFriendIds((prev) => {
+      const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
+      localStorage.setItem('cb_friends', JSON.stringify(next));
+      return next;
+    });
+  };
+
+  const myFriends = allFriends.filter((f) => friendIds.includes(f.id));
+  const suggestions = allFriends.filter((f) => !friendIds.includes(f.id));
+
+  const renderFriendItem = (friend, isFriend) => (
+    <ListItem key={friend.id} alignItems="flex-start" divider>
+      <ListItemAvatar>
+        <StyledBadge
+          overlap="circular"
+          anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+          variant="dot"
+          online={friend.online}
+        >
+          <Avatar alt={friend.name} src={friend.avatar} />
+        </StyledBadge>
+      </ListItemAvatar>
+      <ListItemText
+        primary={
+          <Box display="flex" alignItems="center" justifyContent="space-between">
+            <Typography variant="subtitle1" fontWeight="bold">
+              {friend.name}
+            </Typography>
+            <Box display="flex" alignItems="center" gap={1}>
+              <Typography variant="caption" color="text.secondary">
+                {friend.lastActive}
+              </Typography>
+              <Button
+                size="small"
+                variant={isFriend ? 'outlined' : 'contained'}
+                color={isFriend ? 'error' : 'primary'}
+                startIcon={isFriend ? <PersonRemove /> : <PersonAdd />}
+                onClick={() => toggleFriend(friend.id)}
+                sx={{ minWidth: 120, borderRadius: 8 }}
+              >
+                {isFriend ? 'フレンド解除' : 'フレンド追加'}
+              </Button>
+            </Box>
+          </Box>
+        }
+        secondary={
+          <>
+            <Typography component="span" variant="body2" color="text.secondary">
+              {friend.major}
+            </Typography>
+            <Typography variant="body2" sx={{ mt: 0.5 }}>
+              {friend.status}
+            </Typography>
+          </>
+        }
+      />
+    </ListItem>
+  );
+
   return (
     <Box>
       <Typography variant="h4" sx={{ mb: 2, fontFamily: "'M PLUS Rounded 1c', sans-serif" }}>
         フレンド
       </Typography>
+
+      {myFriends.length > 0 && (
+        <>
+          <Typography variant="h6" sx={{ mb: 1, color: 'text.secondary' }}>
+            フレンド ({myFriends.length})
+          </Typography>
+          <List
+            sx={{
+              width: '100%',
+              bgcolor: 'background.paper',
+              borderRadius: '16px',
+              boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
+              px: { xs: 1, sm: 2 },
+              mb: 3,
+            }}
+          >
+            {myFriends.map((f) => renderFriendItem(f, true))}
+          </List>
+        </>
+      )}
+
+      <Typography variant="h6" sx={{ mb: 1, color: 'text.secondary' }}>
+        おすすめユーザー
+      </Typography>
       <List
         sx={{
           width: '100%',
-          maxWidth: '100%',
           bgcolor: 'background.paper',
           borderRadius: '16px',
           boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
           px: { xs: 1, sm: 2 },
         }}
       >
-        {friends.map((friend) => (
-          <ListItem key={friend.id} button alignItems="flex-start" divider>
-            <ListItemAvatar>
-              <StyledBadge
-                overlap="circular"
-                anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-                variant="dot"
-                online={friend.online}
-              >
-                <Avatar alt={friend.name} src={friend.avatar} />
-              </StyledBadge>
-            </ListItemAvatar>
-            <ListItemText
-              primary={
-                <Box display="flex" alignItems="center" justifyContent="space-between">
-                  <Typography variant="subtitle1" fontWeight="bold">
-                    {friend.name}
-                  </Typography>
-                  <Typography variant="caption" color="text.secondary">
-                    {friend.lastActive}
-                  </Typography>
-                </Box>
-              }
-              secondary={
-                <>
-                  <Typography component="span" variant="body2" color="text.secondary">
-                    {friend.major}
-                  </Typography>
-                  <Typography variant="body2" sx={{ mt: 0.5 }}>
-                    {friend.status}
-                  </Typography>
-                </>
-              }
-            />
+        {suggestions.length === 0 ? (
+          <ListItem>
+            <ListItemText primary="全員フレンドです！" />
           </ListItem>
-        ))}
+        ) : (
+          suggestions.map((f) => renderFriendItem(f, false))
+        )}
       </List>
+
+      <Snackbar
+        open={loginAlert}
+        autoHideDuration={3000}
+        onClose={() => setLoginAlert(false)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      >
+        <Alert severity="warning" onClose={() => setLoginAlert(false)}>
+          フレンド機能を使うにはログインが必要です
+        </Alert>
+      </Snackbar>
     </Box>
   );
 }

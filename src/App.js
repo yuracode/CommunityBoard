@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Link as RouterLink, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Link as RouterLink, useLocation, useNavigate } from 'react-router-dom';
 import Header from './components/Header';
 import Timeline from './components/Timeline';
 import FriendList from './components/FriendList';
@@ -18,31 +18,31 @@ import './App.css';
 const theme = createTheme({
   palette: {
     primary: {
-      main: '#FF5722', // Deep Orange for energetic feel
+      main: '#FF5722',
     },
     secondary: {
-      main: '#FFC107', // Amber for a cheerful accent
+      main: '#FFC107',
     },
     background: {
-      default: '#FFF3E0', // Light orange/cream background
+      default: '#FFF3E0',
     },
   },
   typography: {
     fontFamily: "'M PLUS Rounded 1c', sans-serif",
-    fontSize: 16, // Base font size slightly larger
+    fontSize: 16,
     h4: {
       fontWeight: 800,
-      fontSize: '2.5rem', // Significantly larger
+      fontSize: '2.5rem',
     },
     h6: {
       fontWeight: 700,
-      fontSize: '1.5rem', // Larger
+      fontSize: '1.5rem',
     },
     body1: {
-      fontSize: '1.1rem', // Make body text slightly larger
+      fontSize: '1.1rem',
     },
     button: {
-      fontSize: '1rem', // Make button text slightly larger
+      fontSize: '1rem',
     },
   },
   components: {
@@ -66,8 +66,8 @@ const theme = createTheme({
     MuiAppBar: {
       styleOverrides: {
         root: {
-          boxShadow: '0 2px 4px rgba(0,0,0,0.1)', // Add subtle shadow for AppBar
-          backgroundColor: '#FF7043', // Warmer AppBar background
+          boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+          backgroundColor: '#FF7043',
         }
       }
     },
@@ -85,15 +85,21 @@ const theme = createTheme({
   },
 });
 
-function AppContent({ username, setUsername }) {
+function AppContent({ username, onLogin, onLogout }) {
   const location = useLocation();
   const isChat = location.pathname === '/chat';
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    onLogout();
+    navigate('/');
+  };
 
   return (
     <>
       <Header />
       <Container maxWidth={isChat ? 'lg' : 'md'}>
-        <Box sx={{ my: 2, borderBottom: 1, borderColor: 'divider' }}>
+        <Box sx={{ my: 2, borderBottom: 1, borderColor: 'divider', display: 'flex', alignItems: 'center' }}>
           <Button component={RouterLink} to="/" sx={{ mr: 1 }}>
             タイムライン
           </Button>
@@ -103,15 +109,28 @@ function AppContent({ username, setUsername }) {
           <Button component={RouterLink} to="/chat" sx={{ mr: 1 }}>
             チャット
           </Button>
-          <Button component={RouterLink} to="/login" sx={{ mr: 1, float: 'right' }}>
-            {username ? `${username}` : 'ログイン'}
-          </Button>
+          <Box sx={{ ml: 'auto', display: 'flex', alignItems: 'center', gap: 1 }}>
+            {username ? (
+              <>
+                <Button component={RouterLink} to="/login" variant="text">
+                  {username}
+                </Button>
+                <Button variant="outlined" color="primary" onClick={handleLogout} size="small">
+                  ログアウト
+                </Button>
+              </>
+            ) : (
+              <Button component={RouterLink} to="/login" variant="contained" color="primary">
+                ログイン
+              </Button>
+            )}
+          </Box>
         </Box>
         <Routes>
-          <Route path="/" element={<Timeline />} />
-          <Route path="/friends" element={<FriendList />} />
+          <Route path="/" element={<Timeline username={username} />} />
+          <Route path="/friends" element={<FriendList username={username} />} />
           <Route path="/chat" element={<Chat username={username} />} />
-          <Route path="/login" element={<Login onLogin={setUsername} />} />
+          <Route path="/login" element={<Login onLogin={onLogin} />} />
         </Routes>
       </Container>
     </>
@@ -119,13 +138,23 @@ function AppContent({ username, setUsername }) {
 }
 
 function App() {
-  const [username, setUsername] = React.useState('');
+  const [username, setUsername] = React.useState(() => localStorage.getItem('cb_username') || '');
+
+  const handleLogin = (name) => {
+    setUsername(name);
+    localStorage.setItem('cb_username', name);
+  };
+
+  const handleLogout = () => {
+    setUsername('');
+    localStorage.removeItem('cb_username');
+  };
 
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
       <Router>
-        <AppContent username={username} setUsername={setUsername} />
+        <AppContent username={username} onLogin={handleLogin} onLogout={handleLogout} />
       </Router>
     </ThemeProvider>
   );

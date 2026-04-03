@@ -16,7 +16,7 @@ function Login({ onLogin }) {
     const trimmed = name.trim();
     if (!trimmed) return;
     onLogin(trimmed);
-    navigate('/chat');
+    navigate('/');
   };
 
   const handleKeyDown = (e) => {
@@ -46,7 +46,7 @@ function Login({ onLogin }) {
           onClick={handleLogin}
           disabled={!name.trim()}
         >
-          チャットに参加
+          ログイン
         </Button>
       </Paper>
     </Box>
